@@ -1,0 +1,174 @@
+import java.util.jar.JarFile
+
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    // Publish sources and Javadoc alongside the compiled API JAR for extension authors.
+    withSourcesJar()
+    withJavadocJar()
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'spigotmc-repo'
+        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'
+    }
+}
+
+dependencies {
+    // Spigot API is provided by the server at runtime; never expose it as a transitive dependency.
+    compileOnly 'org.spigotmc:spigot-api:1.20.6-R0.1-SNAPSHOT'
+
+    testImplementation 'org.spigotmc:spigot-api:1.20.6-R0.1-SNAPSHOT'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    failOnError = true
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    // Ensure deterministic archives across builds and environments.
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes(
+            'Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Automatic-Module-Name': 'com.minebridge.api'
+        )
+    }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+// Verify that minebridge-api remains dependency-pure and free of Core/runtime libraries.
+tasks.register('verifyDependencyPurity') {
+    group = 'verification'
+    description = 'Verifies that MineBridge-API has no forbidden or leaked runtime dependencies.'
+
+    doLast {
+        def runtimeArtifacts = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+        if (!runtimeArtifacts.isEmpty()) {
+            def leaked = runtimeArtifacts.collect { "${it.moduleVersion.id}" }.join(', ')
+            throw new GradleException("API runtimeClasspath must be empty, but found: ${leaked}")
+        }
+
+        def forbiddenGroups = [
+            'net.dv8tion',          // JDA
+            'com.fasterxml.jackson',// Jackson
+            'com.squareup.okhttp3', // OkHttp
+            'com.squareup.okio',    // Okio (OkHttp transitive)
+            'org.slf4j',            // SLF4J
+            'org.postgresql',       // PostgreSQL JDBC
+            'com.mysql',            // MySQL JDBC
+            'org.mariadb.jdbc',     // MariaDB JDBC
+            'org.xerial',           // SQLite JDBC
+            'com.zaxxer',           // HikariCP
+            'com.h2database',       // H2
+            'org.jooq',             // jOOQ
+            'org.hibernate'         // Hibernate
+        ]
+        def forbiddenNames = ['jda', 'okhttp', 'hikaricp', 'minebridge-core']
+
+        def compileArtifacts = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts
+        compileArtifacts.each { artifact ->
+            def id = artifact.moduleVersion.id
+            def group = id.group.toLowerCase(Locale.ROOT)
+            def name = id.name.toLowerCase(Locale.ROOT)
+
+            if (forbiddenGroups.any { group.startsWith(it) } || forbiddenNames.any { name.contains(it) }) {
+                throw new GradleException("Forbidden dependency detected on compileClasspath: ${id}")
+            }
+        }
+
+        def hasSpigot = compileArtifacts.any {
+            it.moduleVersion.id.group == 'org.spigotmc' && it.moduleVersion.id.name == 'spigot-api'
+        }
+        if (!hasSpigot) {
+            throw new GradleException('Expected org.spigotmc:spigot-api on compileClasspath.')
+        }
+    }
+}
+
+// Verify that the built API JAR does not shade Spigot/third-party classes or act as a Bukkit plugin.
+tasks.register('verifyApiJar') {
+    group = 'verification'
+    description = 'Verifies that the built API JAR contains no shaded dependencies or plugin.yml.'
+    dependsOn tasks.named('jar')
+
+    doLast {
+        def jarFile = tasks.named('jar', Jar).get().archiveFile.get().asFile
+        def forbiddenPrefixes = [
+            'org/bukkit/',
+            'org/spigotmc/',
+            'net/md_5/',
+            'net/dv8tion/',
+            'com/fasterxml/jackson/',
+            'okhttp3/',
+            'org/slf4j/'
+        ]
+
+        new JarFile(jarFile).withCloseable { jf ->
+            jf.entries().each { entry ->
+                if (entry.name == 'plugin.yml') {
+                    throw new GradleException('MineBridge-API is a library, not a Bukkit plugin; plugin.yml must not be present.')
+                }
+                if (forbiddenPrefixes.any { entry.name.startsWith(it) }) {
+                    throw new GradleException("Forbidden shaded entry found in API JAR: ${entry.name}")
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyDependencyPurity'), tasks.named('verifyApiJar')
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+
+            pom {
+                name = 'MineBridge API'
+                description = 'Independent public Java API for the MineBridge Minecraft-to-Discord ecosystem.'
+                url = 'https://github.com/arideep92/MineBridge-API'
+
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/licenses/MIT'
+                    }
+                }
+
+                scm {
+                    connection = 'scm:git:git://github.com/arideep92/MineBridge-API.git'
+                    developerConnection = 'scm:git:ssh://github.com/arideep92/MineBridge-API.git'
+                    url = 'https://github.com/arideep92/MineBridge-API'
+                }
+            }
+        }
+    }
+}
