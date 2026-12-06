@@ -68,6 +68,52 @@ MineBridgeProvider.get().ifPresent(api -> {
 });
 ```
 
+## Extension Lifecycle & Bootstrap (Phase 2)
+
+The `com.minebridge.api.extension` package defines extension identity, capability declarations, and lifecycle contracts:
+
+- `MineBridgeExtension` — Extension lifecycle interface (`onExtensionEnable`, `onExtensionReload`, `onExtensionDisable`), named to avoid collisions with Bukkit's `JavaPlugin` lifecycle.
+- `MineBridgeExtensionContext` — Execution context providing access to `MineBridgeAPI`, `ExtensionDescriptor`, the extension's `Path` data directory, and a `Logger`.
+- `ExtensionDescriptor` — Immutable metadata DTO with builder validation for extension ID (`^[a-z0-9][a-z0-9_-]{0,63}$`, 1–64 chars), display name, version, minimum `ApiVersion`, and optional description.
+- `MineBridgeCapability` — Immutable, extensible `namespace:name` capability declarations (such as `GUILD_MEMBERS`, `GUILD_MESSAGES`, `MESSAGE_CONTENT`, `SLASH_COMMANDS`, `WEBHOOKS`) with no JDA dependencies.
+- `MineBridgeBootstrap` — Pre-initialization registration contract used during Bukkit's `onLoad()` phase before MineBridge-Core initializes JDA; declarations become immutable once bootstrap closes.
+- `MineBridgeBootstrapProvider` — Static lookup utility (`get()` and `require()`) for discovering `MineBridgeBootstrap` through Bukkit's `ServicesManager` during `onLoad()` without static caching.
+
+### Bootstrap Lifecycle
+
+1. MineBridge-Core registers `MineBridgeBootstrap` with Bukkit's `ServicesManager` during its `onLoad()`.
+2. Extensions discover it via `MineBridgeBootstrapProvider` during their own `onLoad()`.
+3. Extensions register their `ExtensionDescriptor` and required `MineBridgeCapability` entries.
+4. MineBridge-Core closes registration after extension loading completes.
+5. MineBridge-Core aggregates capabilities across all registered extensions and initializes JDA only after registration closes.
+6. Extensions receive their `MineBridgeExtensionContext` during `onExtensionEnable(...)`.
+
+*(Actual ordering, service registration, and capability aggregation are responsibilities of MineBridge-Core, not this API.)*
+
+### Example Extension & Bootstrap Declaration
+
+```java
+ExtensionDescriptor descriptor = ExtensionDescriptor.builder()
+        .id("chat-relay")
+        .name("Chat Relay")
+        .version("1.0.0")
+        .minimumApiVersion(new ApiVersion(1, 0, 0))
+        .description("Relays Minecraft chat to Discord")
+        .build();
+
+// During Bukkit onLoad(), before Core initializes JDA:
+MineBridgeBootstrapProvider.get().ifPresent(bootstrap -> {
+    if (bootstrap.isOpen()) {
+        bootstrap.register(
+                descriptor,
+                extension,
+                MineBridgeCapability.GUILD_MESSAGES,
+                MineBridgeCapability.WEBHOOKS
+        );
+    }
+});
+```
+
 ## Binary Compatibility Philosophy
 
 `MineBridge-API` is designed for long-term binary compatibility across minor and patch releases:
