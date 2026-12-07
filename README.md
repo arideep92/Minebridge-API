@@ -114,6 +114,41 @@ MineBridgeBootstrapProvider.get().ifPresent(bootstrap -> {
 });
 ```
 
+## Slash Command Definitions & Value Types (Phase 3A)
+
+The `com.minebridge.api.command` package provides immutable, JDA-independent value types and builders for defining Discord slash commands:
+
+- `SlashCommandDefinition`, `SubcommandGroupDefinition`, `SubcommandDefinition` — Immutable command hierarchy definitions enforcing Discord's naming rules (Unicode code-point-aware), 8,000-character budget, option ordering, and handler ownership (`SlashCommandHandler` required on direct-option commands, forbidden on parent commands with subcommands/groups).
+- `CommandOption`, `CommandOptionType`, `CommandChoice` (`StringChoice`, `IntegerChoice`, `NumberChoice`), `AutocompleteHandler` — Type-safe option and choice definitions enforcing Discord's 53-bit integer range, finite numbers, string length bounds (`0..6000`), attachment file-type limits (max 10), and autocomplete handler ownership.
+- `DiscordLocale` — Officially supported Discord locale tags for localized names, descriptions, and choices.
+- `DiscordChannelType` — Forward-compatible channel type value object supporting known constants and unknown future IDs via `DiscordChannelType.of(int)`.
+- `DiscordPermissions` & `CommandPermissions` — Immutable `BigInteger`-backed Discord permission bitfield with decimal-string serialization (`toDecimalString()` / `fromDecimalString(String)`).
+- `CommandScope`, `IntegrationType`, `InteractionContext` — Registration scope (`global()` / `guild(id)`) and global command installation/interaction contexts.
+
+### Example Command Definition
+
+```java
+CommandOption targetOption = CommandOption.builder()
+        .type(CommandOptionType.USER)
+        .name("player")
+        .description("Discord user to look up")
+        .required(true)
+        .build();
+
+SlashCommandDefinition lookupCommand = SlashCommandDefinition.builder()
+        .name("lookup")
+        .description("Look up a linked Minecraft account")
+        .scope(CommandScope.global())
+        .integrationTypes(Set.of(IntegrationType.GUILD_INSTALL))
+        .contexts(Set.of(InteractionContext.GUILD))
+        .permissions(CommandPermissions.builder()
+                .defaultMemberPermissions(DiscordPermissions.MANAGE_GUILD)
+                .build())
+        .options(List.of(targetOption))
+        .handler(new SlashCommandHandler() {})
+        .build();
+```
+
 ## Binary Compatibility Philosophy
 
 `MineBridge-API` is designed for long-term binary compatibility across minor and patch releases:

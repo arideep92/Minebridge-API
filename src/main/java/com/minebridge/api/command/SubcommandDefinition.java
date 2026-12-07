@@ -1,0 +1,221 @@
+package com.minebridge.api.command;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Immutable definition of a Discord slash subcommand.
+ */
+public final class SubcommandDefinition {
+
+    private final String name;
+    private final String description;
+    private final Map<DiscordLocale, String> nameLocalizations;
+    private final Map<DiscordLocale, String> descriptionLocalizations;
+    private final List<CommandOption> options;
+    private final SlashCommandHandler handler;
+
+    private SubcommandDefinition(Builder builder) {
+        this.name = CommandValidation.validateName(builder.name, "subcommand name");
+        this.description = CommandValidation.validateDescription(
+                builder.description, "subcommand description");
+        this.nameLocalizations = CommandValidation.copyNameLocalizations(builder.nameLocalizations);
+        this.descriptionLocalizations =
+                CommandValidation.copyDescriptionLocalizations(builder.descriptionLocalizations);
+        this.options = validateOptions(builder.options);
+        this.handler = Objects.requireNonNull(
+                builder.handler, "SubcommandDefinition requires a SlashCommandHandler");
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    static List<CommandOption> validateOptions(List<CommandOption> rawOptions) {
+        Objects.requireNonNull(rawOptions, "options must not be null");
+        if (rawOptions.isEmpty()) {
+            return List.of();
+        }
+        if (rawOptions.size() > CommandValidation.MAX_OPTIONS) {
+            throw new IllegalArgumentException(
+                    "Cannot define more than " + CommandValidation.MAX_OPTIONS + " options");
+        }
+        Set<String> seenNames = new HashSet<>(rawOptions.size());
+        boolean sawOptional = false;
+        List<CommandOption> copy = new ArrayList<>(rawOptions.size());
+        for (CommandOption option : rawOptions) {
+            Objects.requireNonNull(option, "options must not contain null");
+            if (!seenNames.add(option.getName())) {
+                throw new IllegalArgumentException("Duplicate option name: '" + option.getName() + "'");
+            }
+            if (option.isRequired()) {
+                if (sawOptional) {
+                    throw new IllegalArgumentException(
+                            "Required option '" + option.getName()
+                                    + "' must appear before optional options");
+                }
+            } else {
+                sawOptional = true;
+            }
+            copy.add(option);
+        }
+        return List.copyOf(copy);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Map<DiscordLocale, String> getNameLocalizations() {
+        return nameLocalizations;
+    }
+
+    public Map<DiscordLocale, String> getDescriptionLocalizations() {
+        return descriptionLocalizations;
+    }
+
+    public List<CommandOption> getOptions() {
+        return options;
+    }
+
+    public SlashCommandHandler getHandler() {
+        return handler;
+    }
+
+    int characterBudget() {
+        int budget = CommandValidation.fieldBudget(name, nameLocalizations)
+                + CommandValidation.fieldBudget(description, descriptionLocalizations);
+        for (CommandOption option : options) {
+            budget += option.characterBudget();
+        }
+        return budget;
+    }
+
+    /**
+     * Compares Discord schema properties only, excluding {@link SlashCommandHandler} and
+     * option {@link AutocompleteHandler} references.
+     *
+     * @param other the other subcommand to compare
+     * @return {@code true} if the Discord schema matches
+     */
+    public boolean schemaEquals(SubcommandDefinition other) {
+        if (this == other) {
+            return true;
+        }
+        if (other == null) {
+            return false;
+        }
+        if (!name.equals(other.name)
+                || !description.equals(other.description)
+                || !nameLocalizations.equals(other.nameLocalizations)
+                || !descriptionLocalizations.equals(other.descriptionLocalizations)
+                || options.size() != other.options.size()) {
+            return false;
+        }
+        for (int i = 0; i < options.size(); i++) {
+            if (!options.get(i).schemaEquals(other.options.get(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Computes a hash code over Discord schema properties only, excluding handlers.
+     *
+     * @return the schema hash code
+     */
+    public int schemaHashCode() {
+        int optionsHash = 1;
+        for (CommandOption option : options) {
+            optionsHash = 31 * optionsHash + option.schemaHashCode();
+        }
+        return Objects.hash(name, description, nameLocalizations, descriptionLocalizations, optionsHash);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof SubcommandDefinition that)) {
+            return false;
+        }
+        return name.equals(that.name)
+                && description.equals(that.description)
+                && nameLocalizations.equals(that.nameLocalizations)
+                && descriptionLocalizations.equals(that.descriptionLocalizations)
+                && options.equals(that.options)
+                && handler.equals(that.handler);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, description, nameLocalizations, descriptionLocalizations, options, handler);
+    }
+
+    @Override
+    public String toString() {
+        return "SubcommandDefinition[name=" + name + ", options=" + options.size() + "]";
+    }
+
+    /**
+     * Builder for {@link SubcommandDefinition}.
+     */
+    public static final class Builder {
+
+        private String name;
+        private String description;
+        private Map<DiscordLocale, String> nameLocalizations = Map.of();
+        private Map<DiscordLocale, String> descriptionLocalizations = Map.of();
+        private List<CommandOption> options = List.of();
+        private SlashCommandHandler handler;
+
+        private Builder() {
+        }
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder description(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder nameLocalizations(Map<DiscordLocale, String> nameLocalizations) {
+            this.nameLocalizations = nameLocalizations;
+            return this;
+        }
+
+        public Builder descriptionLocalizations(Map<DiscordLocale, String> descriptionLocalizations) {
+            this.descriptionLocalizations = descriptionLocalizations;
+            return this;
+        }
+
+        public Builder options(Collection<CommandOption> options) {
+            Objects.requireNonNull(options, "options must not be null");
+            this.options = new ArrayList<>(options);
+            return this;
+        }
+
+        public Builder handler(SlashCommandHandler handler) {
+            this.handler = handler;
+            return this;
+        }
+
+        public SubcommandDefinition build() {
+            return new SubcommandDefinition(this);
+        }
+    }
+}
