@@ -30,6 +30,18 @@ public enum AcknowledgementState {
     DEFERRED_EPHEMERAL,
 
     /**
+     * Component interaction was acknowledged with a deferred message update, keeping the
+     * original message intact for subsequent edits, deletions, or follow-ups.
+     */
+    DEFERRED_EDIT,
+
+    /**
+     * Component interaction was acknowledged by presenting a modal dialog (terminal state for
+     * the triggering component interaction).
+     */
+    MODAL_SHOWN,
+
+    /**
      * An initial or edited original response is present on Discord.
      */
     REPLIED,

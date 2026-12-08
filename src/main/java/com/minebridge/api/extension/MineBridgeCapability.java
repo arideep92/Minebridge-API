@@ -63,6 +63,13 @@ public final class MineBridgeCapability {
             "Support for Discord slash commands");
 
     /**
+     * Support for interactive Discord message components (buttons, select menus) and modals.
+     */
+    public static final MineBridgeCapability INTERACTIVE_COMPONENTS = of(
+            "minebridge:interactive_components",
+            "Support for Discord buttons, select menus, and modals");
+
+    /**
      * Support for outbound HTTP webhook message delivery.
      */
     public static final MineBridgeCapability WEBHOOKS = of(

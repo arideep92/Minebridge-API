@@ -2,6 +2,7 @@ package com.minebridge.api.extension;
 
 import com.minebridge.api.MineBridgeAPI;
 import com.minebridge.api.command.SlashCommandRegistrar;
+import com.minebridge.api.component.ComponentRegistrar;
 
 import java.nio.file.Path;
 import java.util.logging.Logger;
@@ -53,4 +54,19 @@ public interface MineBridgeExtensionContext {
      *         support slash commands
      */
     SlashCommandRegistrar getSlashCommands();
+
+    /**
+     * Returns the extension-scoped {@link ComponentRegistrar} for managing interactive Discord
+     * component and modal routes owned by this extension.
+     *
+     * @return the {@link ComponentRegistrar}; never {@code null}
+     * @throws UnsupportedOperationException if this context implementation does not support
+     *         interactive components
+     * @throws IllegalStateException if this extension did not declare
+     *         {@link MineBridgeCapability#INTERACTIVE_COMPONENTS} during bootstrap
+     */
+    default ComponentRegistrar getComponents() {
+        throw new UnsupportedOperationException(
+                "Interactive components are not supported by this context");
+    }
 }
