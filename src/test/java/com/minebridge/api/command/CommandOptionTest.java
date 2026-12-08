@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CommandOptionTest {
 
     private static final String SUPPLEMENTARY_LETTER = "\uD840\uDC00"; // 1 code point, 2 UTF-16 chars
-    private static final AutocompleteHandler NOOP_AUTOCOMPLETE = new AutocompleteHandler() {};
+    private static final AutocompleteHandler NOOP_AUTOCOMPLETE =
+            ctx -> CompletableFuture.completedFuture(null);
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -262,8 +264,10 @@ class CommandOptionTest {
                 .choices(List.of(CommandChoice.ofString("A", "a")))
                 .build());
 
-        AutocompleteHandler handlerA = new AutocompleteHandler() {};
-        AutocompleteHandler handlerB = new AutocompleteHandler() {};
+        String tagA = "a";
+        String tagB = "b";
+        AutocompleteHandler handlerA = ctx -> CompletableFuture.completedFuture(null).thenRun(tagA::length);
+        AutocompleteHandler handlerB = ctx -> CompletableFuture.completedFuture(null).thenRun(tagB::length);
 
         CommandOption optA = CommandOption.builder()
                 .type(CommandOptionType.STRING)

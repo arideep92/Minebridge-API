@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SlashCommandDefinitionTest {
 
-    private static final SlashCommandHandler NOOP_HANDLER = new SlashCommandHandler() {};
+    private static final SlashCommandHandler NOOP_HANDLER =
+            ctx -> CompletableFuture.completedFuture(null);
 
     @Test
     void directOptionCommandRequiresTopLevelHandlerAndOrderedOptions() {
@@ -177,10 +179,12 @@ class SlashCommandDefinitionTest {
 
     @Test
     void schemaEqualsAndSchemaHashCodeExcludeHandlers() {
-        SlashCommandHandler handlerA = new SlashCommandHandler() {};
-        SlashCommandHandler handlerB = new SlashCommandHandler() {};
-        AutocompleteHandler acA = new AutocompleteHandler() {};
-        AutocompleteHandler acB = new AutocompleteHandler() {};
+        String tagA = "a";
+        String tagB = "b";
+        SlashCommandHandler handlerA = ctx -> CompletableFuture.completedFuture(null).thenRun(tagA::length);
+        SlashCommandHandler handlerB = ctx -> CompletableFuture.completedFuture(null).thenRun(tagB::length);
+        AutocompleteHandler acA = ctx -> CompletableFuture.completedFuture(null).thenRun(tagA::length);
+        AutocompleteHandler acB = ctx -> CompletableFuture.completedFuture(null).thenRun(tagB::length);
 
         CommandOption optA = CommandOption.builder()
                 .type(CommandOptionType.STRING)
@@ -630,7 +634,7 @@ class SlashCommandDefinitionTest {
                                         .description("Name")
                                         .minLength(1)
                                         .build()))
-                                .handler(new SlashCommandHandler() {})
+                                .handler(ctx -> CompletableFuture.completedFuture(null))
                                 .build()))
                         .build()))
                 .build();
