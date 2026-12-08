@@ -54,6 +54,11 @@ public final class SlashCommandDefinition {
         validateTotalCharacterBudget();
     }
 
+    /**
+     * Creates a new {@link Builder} for {@link SlashCommandDefinition}.
+     *
+     * @return a new builder instance
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -173,50 +178,110 @@ public final class SlashCommandDefinition {
         }
     }
 
+    /**
+     * Returns the validated command name.
+     *
+     * @return the validated command name; never {@code null}
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the validated command description.
+     *
+     * @return the validated command description; never {@code null}
+     */
     public String getDescription() {
         return description;
     }
 
+    /**
+     * Returns the localized command names.
+     *
+     * @return an immutable map of localized command names
+     */
     public Map<DiscordLocale, String> getNameLocalizations() {
         return nameLocalizations;
     }
 
+    /**
+     * Returns the localized command descriptions.
+     *
+     * @return an immutable map of localized command descriptions
+     */
     public Map<DiscordLocale, String> getDescriptionLocalizations() {
         return descriptionLocalizations;
     }
 
+    /**
+     * Returns the registration scope for this command.
+     *
+     * @return the registration scope (global or guild-scoped)
+     */
     public CommandScope getScope() {
         return scope;
     }
 
+    /**
+     * Returns the installation contexts for a global command.
+     *
+     * @return an immutable set of installation contexts
+     */
     public Set<IntegrationType> getIntegrationTypes() {
         return integrationTypes;
     }
 
+    /**
+     * Returns the interaction contexts for a global command.
+     *
+     * @return an immutable set of interaction contexts
+     */
     public Set<InteractionContext> getContexts() {
         return contexts;
     }
 
+    /**
+     * Returns the declarative command permissions.
+     *
+     * @return the declarative command permissions
+     */
     public CommandPermissions getPermissions() {
         return permissions;
     }
 
+    /**
+     * Returns the direct options on this command.
+     *
+     * @return an immutable list of direct command options
+     */
     public List<CommandOption> getOptions() {
         return options;
     }
 
+    /**
+     * Returns the direct subcommands on this command.
+     *
+     * @return an immutable list of direct subcommands
+     */
     public List<SubcommandDefinition> getSubcommands() {
         return subcommands;
     }
 
+    /**
+     * Returns the subcommand groups on this command.
+     *
+     * @return an immutable list of subcommand groups
+     */
     public List<SubcommandGroupDefinition> getSubcommandGroups() {
         return subcommandGroups;
     }
 
+    /**
+     * Returns the top-level handler when this command has no subcommands or groups.
+     *
+     * @return the top-level handler, or {@link Optional#empty()} for subcommand parents
+     */
     public Optional<SlashCommandHandler> getHandler() {
         return Optional.ofNullable(handler);
     }
@@ -364,31 +429,68 @@ public final class SlashCommandDefinition {
         private Builder() {
         }
 
+        /**
+         * Sets the command name.
+         *
+         * @param name command name (1–32 code points, lowercase)
+         * @return this builder
+         */
         public Builder name(String name) {
             this.name = name;
             return this;
         }
 
+        /**
+         * Sets the command description.
+         *
+         * @param description command description (1–100 code points)
+         * @return this builder
+         */
         public Builder description(String description) {
             this.description = description;
             return this;
         }
 
+        /**
+         * Sets localized command names.
+         *
+         * @param nameLocalizations localized command names
+         * @return this builder
+         */
         public Builder nameLocalizations(Map<DiscordLocale, String> nameLocalizations) {
-            this.nameLocalizations = nameLocalizations;
+            this.nameLocalizations = CommandValidation.copyNameLocalizations(nameLocalizations);
             return this;
         }
 
+        /**
+         * Sets localized command descriptions.
+         *
+         * @param descriptionLocalizations localized command descriptions
+         * @return this builder
+         */
         public Builder descriptionLocalizations(Map<DiscordLocale, String> descriptionLocalizations) {
-            this.descriptionLocalizations = descriptionLocalizations;
+            this.descriptionLocalizations =
+                    CommandValidation.copyDescriptionLocalizations(descriptionLocalizations);
             return this;
         }
 
+        /**
+         * Sets the registration target scope.
+         *
+         * @param scope registration target scope
+         * @return this builder
+         */
         public Builder scope(CommandScope scope) {
             this.scope = scope;
             return this;
         }
 
+        /**
+         * Sets installation contexts for global commands.
+         *
+         * @param integrationTypes global installation contexts
+         * @return this builder
+         */
         public Builder integrationTypes(Collection<IntegrationType> integrationTypes) {
             Objects.requireNonNull(integrationTypes, "integrationTypes must not be null");
             this.integrationTypes = EnumSet.copyOf(
@@ -398,6 +500,12 @@ public final class SlashCommandDefinition {
             return this;
         }
 
+        /**
+         * Sets interaction contexts for global commands.
+         *
+         * @param contexts global interaction contexts
+         * @return this builder
+         */
         public Builder contexts(Collection<InteractionContext> contexts) {
             Objects.requireNonNull(contexts, "contexts must not be null");
             this.contexts = EnumSet.copyOf(
@@ -407,34 +515,69 @@ public final class SlashCommandDefinition {
             return this;
         }
 
+        /**
+         * Sets declarative command permissions.
+         *
+         * @param permissions declarative command permissions
+         * @return this builder
+         */
         public Builder permissions(CommandPermissions permissions) {
             this.permissions = permissions;
             return this;
         }
 
+        /**
+         * Sets direct command options.
+         *
+         * @param options direct command options (max 25)
+         * @return this builder
+         */
         public Builder options(Collection<CommandOption> options) {
             Objects.requireNonNull(options, "options must not be null");
             this.options = new ArrayList<>(options);
             return this;
         }
 
+        /**
+         * Sets direct subcommands.
+         *
+         * @param subcommands direct subcommands
+         * @return this builder
+         */
         public Builder subcommands(Collection<SubcommandDefinition> subcommands) {
             Objects.requireNonNull(subcommands, "subcommands must not be null");
             this.subcommands = new ArrayList<>(subcommands);
             return this;
         }
 
+        /**
+         * Sets subcommand groups.
+         *
+         * @param subcommandGroups subcommand groups
+         * @return this builder
+         */
         public Builder subcommandGroups(Collection<SubcommandGroupDefinition> subcommandGroups) {
             Objects.requireNonNull(subcommandGroups, "subcommandGroups must not be null");
             this.subcommandGroups = new ArrayList<>(subcommandGroups);
             return this;
         }
 
+        /**
+         * Sets the top-level execution handler.
+         *
+         * @param handler top-level execution handler (forbidden when subcommands/groups exist)
+         * @return this builder
+         */
         public Builder handler(SlashCommandHandler handler) {
             this.handler = handler;
             return this;
         }
 
+        /**
+         * Validates all configured properties and builds an immutable {@link SlashCommandDefinition}.
+         *
+         * @return the validated immutable {@link SlashCommandDefinition}
+         */
         public SlashCommandDefinition build() {
             return new SlashCommandDefinition(this);
         }

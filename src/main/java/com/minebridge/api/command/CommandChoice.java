@@ -104,18 +104,31 @@ public sealed interface CommandChoice permits
 
     /**
      * Choice for {@link CommandOptionType#STRING} options.
+     *
+     * @param name user-facing display name (1–100 code points)
+     * @param value string payload value (1–100 code points)
+     * @param nameLocalizations localized display names keyed by {@link DiscordLocale}
      */
     record StringChoice(
             String name,
             String value,
             Map<DiscordLocale, String> nameLocalizations) implements CommandChoice {
 
+        /**
+         * Validates choice name, string value, and localization map.
+         */
         public StringChoice {
             name = CommandValidation.validateChoiceName(name);
             value = CommandValidation.validateStringChoiceValue(value);
             nameLocalizations = CommandValidation.copyChoiceNameLocalizations(nameLocalizations);
         }
 
+        /**
+         * Creates a {@link StringChoice} without localizations.
+         *
+         * @param name user-facing display name (1–100 code points)
+         * @param value string payload value (1–100 code points)
+         */
         public StringChoice(String name, String value) {
             this(name, value, Map.of());
         }
@@ -128,18 +141,31 @@ public sealed interface CommandChoice permits
 
     /**
      * Choice for {@link CommandOptionType#INTEGER} options.
+     *
+     * @param name user-facing display name (1–100 code points)
+     * @param value 53-bit safe integer value
+     * @param nameLocalizations localized display names keyed by {@link DiscordLocale}
      */
     record IntegerChoice(
             String name,
             long value,
             Map<DiscordLocale, String> nameLocalizations) implements CommandChoice {
 
+        /**
+         * Validates choice name, 53-bit integer range, and localization map.
+         */
         public IntegerChoice {
             name = CommandValidation.validateChoiceName(name);
             value = CommandValidation.validateSafeInteger(value, "choice value");
             nameLocalizations = CommandValidation.copyChoiceNameLocalizations(nameLocalizations);
         }
 
+        /**
+         * Creates an {@link IntegerChoice} without localizations.
+         *
+         * @param name user-facing display name (1–100 code points)
+         * @param value 53-bit safe integer value
+         */
         public IntegerChoice(String name, long value) {
             this(name, value, Map.of());
         }
@@ -152,18 +178,31 @@ public sealed interface CommandChoice permits
 
     /**
      * Choice for {@link CommandOptionType#NUMBER} options.
+     *
+     * @param name user-facing display name (1–100 code points)
+     * @param value finite floating-point value
+     * @param nameLocalizations localized display names keyed by {@link DiscordLocale}
      */
     record NumberChoice(
             String name,
             double value,
             Map<DiscordLocale, String> nameLocalizations) implements CommandChoice {
 
+        /**
+         * Validates choice name, finite number value, and localization map.
+         */
         public NumberChoice {
             name = CommandValidation.validateChoiceName(name);
             value = CommandValidation.validateFiniteNumber(value, "choice value");
             nameLocalizations = CommandValidation.copyChoiceNameLocalizations(nameLocalizations);
         }
 
+        /**
+         * Creates a {@link NumberChoice} without localizations.
+         *
+         * @param name user-facing display name (1–100 code points)
+         * @param value finite floating-point value
+         */
         public NumberChoice(String name, double value) {
             this(name, value, Map.of());
         }

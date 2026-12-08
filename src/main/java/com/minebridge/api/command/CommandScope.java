@@ -36,20 +36,24 @@ public final class CommandScope {
     /**
      * Creates a guild-scoped {@link CommandScope} targeting a single Discord guild ID.
      *
-     * @param guildId the target guild snowflake ID
+     * @param guildId the target guild snowflake ID (must be positive)
      * @return a guild-scoped {@link CommandScope}
+     * @throws IllegalArgumentException if {@code guildId <= 0}
      */
     public static CommandScope guild(long guildId) {
+        if (guildId <= 0L) {
+            throw new IllegalArgumentException("guildId must be positive, got " + guildId);
+        }
         return new CommandScope(false, Set.of(guildId));
     }
 
     /**
      * Creates a guild-scoped {@link CommandScope} targeting one or more Discord guild IDs.
      *
-     * @param guildIds the non-empty collection of target guild snowflake IDs
+     * @param guildIds the non-empty collection of positive target guild snowflake IDs
      * @return a guild-scoped {@link CommandScope}
      * @throws NullPointerException if {@code guildIds} or any element is {@code null}
-     * @throws IllegalArgumentException if {@code guildIds} is empty
+     * @throws IllegalArgumentException if {@code guildIds} is empty or contains a non-positive ID
      */
     public static CommandScope guilds(Collection<Long> guildIds) {
         Objects.requireNonNull(guildIds, "guildIds must not be null");
@@ -58,7 +62,11 @@ public final class CommandScope {
         }
         Set<Long> copy = new LinkedHashSet<>(guildIds.size());
         for (Long guildId : guildIds) {
-            copy.add(Objects.requireNonNull(guildId, "guildIds must not contain null"));
+            Objects.requireNonNull(guildId, "guildIds must not contain null");
+            if (guildId <= 0L) {
+                throw new IllegalArgumentException("guildIds must contain only positive IDs, got " + guildId);
+            }
+            copy.add(guildId);
         }
         return new CommandScope(false, Set.copyOf(copy));
     }

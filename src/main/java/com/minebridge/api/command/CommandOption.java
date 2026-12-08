@@ -63,6 +63,11 @@ public final class CommandOption {
         validateStringLengthOrder();
     }
 
+    /**
+     * Creates a new {@link Builder} for {@link CommandOption}.
+     *
+     * @return a new builder instance
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -234,70 +239,155 @@ public final class CommandOption {
         }
     }
 
+    /**
+     * Returns the option type.
+     *
+     * @return the option type; never {@code null}
+     */
     public CommandOptionType getType() {
         return type;
     }
 
+    /**
+     * Returns the validated option name.
+     *
+     * @return the validated option name; never {@code null}
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the validated option description.
+     *
+     * @return the validated option description; never {@code null}
+     */
     public String getDescription() {
         return description;
     }
 
+    /**
+     * Returns the localized option names.
+     *
+     * @return an immutable map of localized option names
+     */
     public Map<DiscordLocale, String> getNameLocalizations() {
         return nameLocalizations;
     }
 
+    /**
+     * Returns the localized option descriptions.
+     *
+     * @return an immutable map of localized option descriptions
+     */
     public Map<DiscordLocale, String> getDescriptionLocalizations() {
         return descriptionLocalizations;
     }
 
+    /**
+     * Returns whether this option is required.
+     *
+     * @return {@code true} if the option is required
+     */
     public boolean isRequired() {
         return required;
     }
 
+    /**
+     * Returns whether dynamic autocomplete is enabled.
+     *
+     * @return {@code true} if dynamic autocomplete is enabled
+     */
     public boolean isAutocomplete() {
         return autocomplete;
     }
 
+    /**
+     * Returns the configured autocomplete handler, if present.
+     *
+     * @return the {@link AutocompleteHandler}, if autocomplete is enabled
+     */
     public Optional<AutocompleteHandler> getAutocompleteHandler() {
         return Optional.ofNullable(autocompleteHandler);
     }
 
+    /**
+     * Returns the predefined choices for this option.
+     *
+     * @return an immutable list of predefined choices
+     */
     public List<CommandChoice> getChoices() {
         return choices;
     }
 
+    /**
+     * Returns the minimum safe integer value, if configured.
+     *
+     * @return the minimum safe integer value, if configured
+     */
     public OptionalLong getMinIntegerValue() {
         return minIntegerValue != null ? OptionalLong.of(minIntegerValue) : OptionalLong.empty();
     }
 
+    /**
+     * Returns the maximum safe integer value, if configured.
+     *
+     * @return the maximum safe integer value, if configured
+     */
     public OptionalLong getMaxIntegerValue() {
         return maxIntegerValue != null ? OptionalLong.of(maxIntegerValue) : OptionalLong.empty();
     }
 
+    /**
+     * Returns the minimum finite number value, if configured.
+     *
+     * @return the minimum finite number value, if configured
+     */
     public OptionalDouble getMinNumberValue() {
         return minNumberValue != null ? OptionalDouble.of(minNumberValue) : OptionalDouble.empty();
     }
 
+    /**
+     * Returns the maximum finite number value, if configured.
+     *
+     * @return the maximum finite number value, if configured
+     */
     public OptionalDouble getMaxNumberValue() {
         return maxNumberValue != null ? OptionalDouble.of(maxNumberValue) : OptionalDouble.empty();
     }
 
+    /**
+     * Returns the minimum string length (0–6000), if configured.
+     *
+     * @return the minimum string length (0–6000), if configured
+     */
     public OptionalInt getMinLength() {
         return minLength != null ? OptionalInt.of(minLength) : OptionalInt.empty();
     }
 
+    /**
+     * Returns the maximum string length (1–6000), if configured.
+     *
+     * @return the maximum string length (1–6000), if configured
+     */
     public OptionalInt getMaxLength() {
         return maxLength != null ? OptionalInt.of(maxLength) : OptionalInt.empty();
     }
 
+    /**
+     * Returns the allowed channel types for {@link CommandOptionType#CHANNEL}.
+     *
+     * @return an immutable set of allowed channel types
+     */
     public Set<DiscordChannelType> getAllowedChannelTypes() {
         return allowedChannelTypes;
     }
 
+    /**
+     * Returns the allowed file-type filters for {@link CommandOptionType#ATTACHMENT}.
+     *
+     * @return an immutable list of allowed file-type filters
+     */
     public List<String> getAttachmentFileTypes() {
         return attachmentFileTypes;
     }
@@ -316,6 +406,9 @@ public final class CommandOption {
 
     /**
      * Compares Discord schema properties only, excluding {@link AutocompleteHandler}.
+     *
+     * <p>Numeric bounds treat {@code -0.0} and {@code +0.0} as equivalent, consistent with
+     * {@link #schemaHashCode()}.
      *
      * @param other the other option to compare
      * @return {@code true} if the Discord schema representation matches
@@ -337,8 +430,8 @@ public final class CommandOption {
                 && choices.equals(other.choices)
                 && Objects.equals(minIntegerValue, other.minIntegerValue)
                 && Objects.equals(maxIntegerValue, other.maxIntegerValue)
-                && Objects.equals(minNumberValue, other.minNumberValue)
-                && Objects.equals(maxNumberValue, other.maxNumberValue)
+                && Objects.equals(normalizeZero(minNumberValue), normalizeZero(other.minNumberValue))
+                && Objects.equals(normalizeZero(maxNumberValue), normalizeZero(other.maxNumberValue))
                 && Objects.equals(minLength, other.minLength)
                 && Objects.equals(maxLength, other.maxLength)
                 && allowedChannelTypes.equals(other.allowedChannelTypes)
@@ -349,9 +442,67 @@ public final class CommandOption {
      * Computes a hash code over Discord schema properties only, excluding
      * {@link AutocompleteHandler}.
      *
+     * <p>Numeric bounds normalize {@code -0.0} to {@code +0.0} to remain consistent with
+     * {@link #schemaEquals(CommandOption)}.
+     *
      * @return the schema hash code
      */
     public int schemaHashCode() {
+        return Objects.hash(
+                type,
+                name,
+                description,
+                nameLocalizations,
+                descriptionLocalizations,
+                required,
+                autocomplete,
+                choices,
+                minIntegerValue,
+                maxIntegerValue,
+                normalizeZero(minNumberValue),
+                normalizeZero(maxNumberValue),
+                minLength,
+                maxLength,
+                allowedChannelTypes,
+                attachmentFileTypes);
+    }
+
+    private static Double normalizeZero(Double value) {
+        if (value == null) {
+            return null;
+        }
+        return value == 0.0d ? Double.valueOf(0.0d) : value;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof CommandOption that)) {
+            return false;
+        }
+        return required == that.required
+                && autocomplete == that.autocomplete
+                && type == that.type
+                && name.equals(that.name)
+                && description.equals(that.description)
+                && nameLocalizations.equals(that.nameLocalizations)
+                && descriptionLocalizations.equals(that.descriptionLocalizations)
+                && choices.equals(that.choices)
+                && Objects.equals(minIntegerValue, that.minIntegerValue)
+                && Objects.equals(maxIntegerValue, that.maxIntegerValue)
+                && Objects.equals(minNumberValue, that.minNumberValue)
+                && Objects.equals(maxNumberValue, that.maxNumberValue)
+                && Objects.equals(minLength, that.minLength)
+                && Objects.equals(maxLength, that.maxLength)
+                && allowedChannelTypes.equals(that.allowedChannelTypes)
+                && attachmentFileTypes.equals(that.attachmentFileTypes)
+                && Objects.equals(autocompleteHandler, that.autocompleteHandler);
+    }
+
+    @Override
+    public int hashCode() {
         return Objects.hash(
                 type,
                 name,
@@ -368,23 +519,8 @@ public final class CommandOption {
                 minLength,
                 maxLength,
                 allowedChannelTypes,
-                attachmentFileTypes);
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        if (!(other instanceof CommandOption that)) {
-            return false;
-        }
-        return schemaEquals(that) && Objects.equals(autocompleteHandler, that.autocompleteHandler);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(schemaHashCode(), autocompleteHandler);
+                attachmentFileTypes,
+                autocompleteHandler);
     }
 
     @Override
@@ -418,94 +554,202 @@ public final class CommandOption {
         private Builder() {
         }
 
+        /**
+         * Sets the option type.
+         *
+         * @param type option type
+         * @return this builder
+         */
         public Builder type(CommandOptionType type) {
             this.type = type;
             return this;
         }
 
+        /**
+         * Sets the option name.
+         *
+         * @param name option name (1–32 code points, lowercase)
+         * @return this builder
+         */
         public Builder name(String name) {
             this.name = name;
             return this;
         }
 
+        /**
+         * Sets the option description.
+         *
+         * @param description option description (1–100 code points)
+         * @return this builder
+         */
         public Builder description(String description) {
             this.description = description;
             return this;
         }
 
+        /**
+         * Sets localized option names.
+         *
+         * @param nameLocalizations localized option names
+         * @return this builder
+         */
         public Builder nameLocalizations(Map<DiscordLocale, String> nameLocalizations) {
-            this.nameLocalizations = nameLocalizations;
+            this.nameLocalizations = CommandValidation.copyNameLocalizations(nameLocalizations);
             return this;
         }
 
+        /**
+         * Sets localized option descriptions.
+         *
+         * @param descriptionLocalizations localized option descriptions
+         * @return this builder
+         */
         public Builder descriptionLocalizations(Map<DiscordLocale, String> descriptionLocalizations) {
-            this.descriptionLocalizations = descriptionLocalizations;
+            this.descriptionLocalizations =
+                    CommandValidation.copyDescriptionLocalizations(descriptionLocalizations);
             return this;
         }
 
+        /**
+         * Sets whether this option is required.
+         *
+         * @param required whether the option is required
+         * @return this builder
+         */
         public Builder required(boolean required) {
             this.required = required;
             return this;
         }
 
+        /**
+         * Sets whether dynamic autocomplete is enabled.
+         *
+         * @param autocomplete whether dynamic autocomplete is enabled
+         * @return this builder
+         */
         public Builder autocomplete(boolean autocomplete) {
             this.autocomplete = autocomplete;
             return this;
         }
 
+        /**
+         * Sets the autocomplete handler for this option.
+         *
+         * @param autocompleteHandler handler for dynamic autocomplete suggestions
+         * @return this builder
+         */
         public Builder autocompleteHandler(AutocompleteHandler autocompleteHandler) {
             this.autocompleteHandler = autocompleteHandler;
             return this;
         }
 
+        /**
+         * Sets predefined choices for this option.
+         *
+         * @param choices predefined choices (max 25)
+         * @return this builder
+         */
         public Builder choices(Collection<? extends CommandChoice> choices) {
             Objects.requireNonNull(choices, "choices must not be null");
             this.choices = new ArrayList<>(choices);
             return this;
         }
 
+        /**
+         * Sets the minimum safe integer value.
+         *
+         * @param minIntegerValue minimum safe 53-bit integer value
+         * @return this builder
+         */
         public Builder minIntegerValue(long minIntegerValue) {
             this.minIntegerValue = minIntegerValue;
             return this;
         }
 
+        /**
+         * Sets the maximum safe integer value.
+         *
+         * @param maxIntegerValue maximum safe 53-bit integer value
+         * @return this builder
+         */
         public Builder maxIntegerValue(long maxIntegerValue) {
             this.maxIntegerValue = maxIntegerValue;
             return this;
         }
 
+        /**
+         * Sets the minimum finite number value.
+         *
+         * @param minNumberValue minimum finite number value
+         * @return this builder
+         */
         public Builder minNumberValue(double minNumberValue) {
             this.minNumberValue = minNumberValue;
             return this;
         }
 
+        /**
+         * Sets the maximum finite number value.
+         *
+         * @param maxNumberValue maximum finite number value
+         * @return this builder
+         */
         public Builder maxNumberValue(double maxNumberValue) {
             this.maxNumberValue = maxNumberValue;
             return this;
         }
 
+        /**
+         * Sets the minimum string length.
+         *
+         * @param minLength minimum string length (0–6000)
+         * @return this builder
+         */
         public Builder minLength(int minLength) {
             this.minLength = minLength;
             return this;
         }
 
+        /**
+         * Sets the maximum string length.
+         *
+         * @param maxLength maximum string length (1–6000)
+         * @return this builder
+         */
         public Builder maxLength(int maxLength) {
             this.maxLength = maxLength;
             return this;
         }
 
+        /**
+         * Sets allowed channel types for {@link CommandOptionType#CHANNEL}.
+         *
+         * @param allowedChannelTypes allowed channel types
+         * @return this builder
+         */
         public Builder allowedChannelTypes(Collection<DiscordChannelType> allowedChannelTypes) {
             Objects.requireNonNull(allowedChannelTypes, "allowedChannelTypes must not be null");
             this.allowedChannelTypes = new LinkedHashSet<>(allowedChannelTypes);
             return this;
         }
 
+        /**
+         * Sets allowed file-type filters for {@link CommandOptionType#ATTACHMENT}.
+         *
+         * @param attachmentFileTypes allowed file-type filters (max 10)
+         * @return this builder
+         */
         public Builder attachmentFileTypes(Collection<String> attachmentFileTypes) {
             Objects.requireNonNull(attachmentFileTypes, "attachmentFileTypes must not be null");
             this.attachmentFileTypes = new ArrayList<>(attachmentFileTypes);
             return this;
         }
 
+        /**
+         * Validates all configured properties and builds an immutable {@link CommandOption}.
+         *
+         * @return the validated immutable {@link CommandOption}
+         */
         public CommandOption build() {
             return new CommandOption(this);
         }

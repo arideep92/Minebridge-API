@@ -34,6 +34,14 @@ final class CommandValidation {
     private CommandValidation() {
     }
 
+    static long validateSnowflakeId(long id, String fieldName) {
+        if (id <= 0L) {
+            throw new IllegalArgumentException(
+                    fieldName + " must be positive, got " + id);
+        }
+        return id;
+    }
+
     static int codePointLength(String value) {
         return value.codePointCount(0, value.length());
     }

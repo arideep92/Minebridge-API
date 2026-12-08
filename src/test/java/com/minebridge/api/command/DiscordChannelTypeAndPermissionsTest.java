@@ -91,5 +91,18 @@ class DiscordChannelTypeAndPermissionsTest {
         assertEquals(2, guildScope.getGuildIds().size());
         assertThrows(UnsupportedOperationException.class, () -> guildScope.getGuildIds().add(400L));
         assertThrows(IllegalArgumentException.class, () -> CommandScope.guilds(List.of()));
+
+        // Guild ID boundary checks: 0 and negatives rejected; 1 and Long.MAX_VALUE accepted
+        assertEquals(1, CommandScope.guild(1L).getGuildIds().size());
+        assertEquals(1, CommandScope.guild(Long.MAX_VALUE).getGuildIds().size());
+        assertThrows(IllegalArgumentException.class, () -> CommandScope.guild(0L));
+        assertThrows(IllegalArgumentException.class, () -> CommandScope.guild(-1L));
+        assertThrows(IllegalArgumentException.class, () -> CommandScope.guild(Long.MIN_VALUE));
+        assertThrows(IllegalArgumentException.class, () -> CommandScope.guilds(List.of(100L, 0L)));
+        assertThrows(IllegalArgumentException.class, () -> CommandScope.guilds(List.of(100L, -5L)));
+        List<Long> withNull = new ArrayList<>();
+        withNull.add(100L);
+        withNull.add(null);
+        assertThrows(NullPointerException.class, () -> CommandScope.guilds(withNull));
     }
 }

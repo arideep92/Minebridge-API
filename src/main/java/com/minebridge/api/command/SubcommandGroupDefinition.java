@@ -30,6 +30,11 @@ public final class SubcommandGroupDefinition {
         this.subcommands = validateSubcommands(builder.subcommands);
     }
 
+    /**
+     * Creates a new {@link Builder} for {@link SubcommandGroupDefinition}.
+     *
+     * @return a new builder instance
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -57,22 +62,47 @@ public final class SubcommandGroupDefinition {
         return List.copyOf(copy);
     }
 
+    /**
+     * Returns the validated group name.
+     *
+     * @return the validated group name; never {@code null}
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the validated group description.
+     *
+     * @return the validated group description; never {@code null}
+     */
     public String getDescription() {
         return description;
     }
 
+    /**
+     * Returns the localized group names.
+     *
+     * @return an immutable map of localized group names
+     */
     public Map<DiscordLocale, String> getNameLocalizations() {
         return nameLocalizations;
     }
 
+    /**
+     * Returns the localized group descriptions.
+     *
+     * @return an immutable map of localized group descriptions
+     */
     public Map<DiscordLocale, String> getDescriptionLocalizations() {
         return descriptionLocalizations;
     }
 
+    /**
+     * Returns the subcommands in this group.
+     *
+     * @return an immutable list of 1–25 subcommands in this group
+     */
     public List<SubcommandDefinition> getSubcommands() {
         return subcommands;
     }
@@ -166,32 +196,68 @@ public final class SubcommandGroupDefinition {
         private Builder() {
         }
 
+        /**
+         * Sets the group name.
+         *
+         * @param name group name (1–32 code points, lowercase)
+         * @return this builder
+         */
         public Builder name(String name) {
             this.name = name;
             return this;
         }
 
+        /**
+         * Sets the group description.
+         *
+         * @param description group description (1–100 code points)
+         * @return this builder
+         */
         public Builder description(String description) {
             this.description = description;
             return this;
         }
 
+        /**
+         * Sets localized group names.
+         *
+         * @param nameLocalizations localized group names
+         * @return this builder
+         */
         public Builder nameLocalizations(Map<DiscordLocale, String> nameLocalizations) {
-            this.nameLocalizations = nameLocalizations;
+            this.nameLocalizations = CommandValidation.copyNameLocalizations(nameLocalizations);
             return this;
         }
 
+        /**
+         * Sets localized group descriptions.
+         *
+         * @param descriptionLocalizations localized group descriptions
+         * @return this builder
+         */
         public Builder descriptionLocalizations(Map<DiscordLocale, String> descriptionLocalizations) {
-            this.descriptionLocalizations = descriptionLocalizations;
+            this.descriptionLocalizations =
+                    CommandValidation.copyDescriptionLocalizations(descriptionLocalizations);
             return this;
         }
 
+        /**
+         * Sets the subcommands in this group.
+         *
+         * @param subcommands 1–25 subcommands in this group
+         * @return this builder
+         */
         public Builder subcommands(Collection<SubcommandDefinition> subcommands) {
             Objects.requireNonNull(subcommands, "subcommands must not be null");
             this.subcommands = new ArrayList<>(subcommands);
             return this;
         }
 
+        /**
+         * Validates all configured properties and builds an immutable {@link SubcommandGroupDefinition}.
+         *
+         * @return the validated immutable {@link SubcommandGroupDefinition}
+         */
         public SubcommandGroupDefinition build() {
             return new SubcommandGroupDefinition(this);
         }

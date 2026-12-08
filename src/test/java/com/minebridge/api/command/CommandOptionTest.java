@@ -287,4 +287,146 @@ class CommandOptionTest {
         assertEquals(optA.schemaHashCode(), optB.schemaHashCode());
         assertFalse(optA.schemaEquals(null));
     }
+
+    @Test
+    void builderDefensivelyCopiesLocalizationMapsAndValidatesEntries() {
+        Map<DiscordLocale, String> mutableNames = new java.util.HashMap<>();
+        mutableNames.put(DiscordLocale.GERMAN, "ziel");
+        Map<DiscordLocale, String> mutableDescs = new java.util.HashMap<>();
+        mutableDescs.put(DiscordLocale.GERMAN, "Zielbeschreibung");
+
+        CommandOption.Builder builder = CommandOption.builder()
+                .type(CommandOptionType.STRING)
+                .name("target")
+                .description("Target")
+                .nameLocalizations(mutableNames)
+                .descriptionLocalizations(mutableDescs);
+
+        // Mutate original maps after setter invocation
+        mutableNames.put(DiscordLocale.FRENCH, "cible");
+        mutableDescs.put(DiscordLocale.FRENCH, "Cible");
+
+        CommandOption built = builder.build();
+        assertEquals(1, built.getNameLocalizations().size());
+        assertEquals(1, built.getDescriptionLocalizations().size());
+        assertThrows(UnsupportedOperationException.class,
+                () -> built.getNameLocalizations().put(DiscordLocale.SPANISH, "objetivo"));
+
+        // Invalid localizations rejected
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .nameLocalizations(Map.of(DiscordLocale.GERMAN, "Uppercase")));
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .descriptionLocalizations(Map.of(DiscordLocale.GERMAN, "   ")));
+
+        Map<DiscordLocale, String> nullKey = new java.util.HashMap<>();
+        nullKey.put(null, "ziel");
+        assertThrows(NullPointerException.class, () -> CommandOption.builder().nameLocalizations(nullKey));
+
+        Map<DiscordLocale, String> nullVal = new java.util.HashMap<>();
+        nullVal.put(DiscordLocale.GERMAN, null);
+        assertThrows(NullPointerException.class, () -> CommandOption.builder().descriptionLocalizations(nullVal));
+    }
+
+    @Test
+    void enforcesNumberChoiceBoundsOrderAndSignedZeroSchemaEquivalence() {
+        CommandOption valid = CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .minNumberValue(0.0d)
+                .maxNumberValue(10.0d)
+                .choices(List.of(CommandChoice.ofNumber("Half", 0.5d)))
+                .build();
+        assertEquals(0.0d, valid.getMinNumberValue().orElseThrow());
+
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .minNumberValue(10.0d)
+                .maxNumberValue(5.0d)
+                .build());
+
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .minNumberValue(1.0d)
+                .choices(List.of(CommandChoice.ofNumber("TooLow", 0.5d)))
+                .build());
+
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .maxNumberValue(1.0d)
+                .choices(List.of(CommandChoice.ofNumber("TooHigh", 1.5d)))
+                .build());
+
+        CommandOption negZero = CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .minNumberValue(-0.0d)
+                .maxNumberValue(1.0d)
+                .build();
+        CommandOption posZero = CommandOption.builder()
+                .type(CommandOptionType.NUMBER)
+                .name("weight")
+                .description("Weight")
+                .minNumberValue(+0.0d)
+                .maxNumberValue(1.0d)
+                .build();
+
+        assertNotEquals(negZero, posZero);
+        assertTrue(negZero.schemaEquals(posZero));
+        assertEquals(negZero.schemaHashCode(), posZero.schemaHashCode());
+    }
+
+    @Test
+    void enforces25ChoiceBoundaryAndValidChannelOptionTypes() {
+        List<CommandChoice> choices25 = new ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            choices25.add(CommandChoice.ofString("Choice " + i, "v" + i));
+        }
+        CommandOption with25 = CommandOption.builder()
+                .type(CommandOptionType.STRING)
+                .name("pick")
+                .description("Pick")
+                .choices(choices25)
+                .build();
+        assertEquals(25, with25.getChoices().size());
+
+        choices25.add(CommandChoice.ofString("Choice 25", "v25"));
+        assertThrows(IllegalArgumentException.class, () -> CommandOption.builder()
+                .type(CommandOptionType.STRING)
+                .name("pick")
+                .description("Pick")
+                .choices(choices25)
+                .build());
+
+        DiscordChannelType unknownFuture = DiscordChannelType.of(777);
+        CommandOption channelOption = CommandOption.builder()
+                .type(CommandOptionType.CHANNEL)
+                .name("chan")
+                .description("Channel")
+                .allowedChannelTypes(List.of(
+                        DiscordChannelType.GUILD_TEXT,
+                        DiscordChannelType.GUILD_TEXT,
+                        unknownFuture))
+                .build();
+        assertEquals(2, channelOption.getAllowedChannelTypes().size());
+        assertTrue(channelOption.getAllowedChannelTypes().contains(DiscordChannelType.GUILD_TEXT));
+        assertTrue(channelOption.getAllowedChannelTypes().contains(unknownFuture));
+
+        List<DiscordChannelType> withNullChannel = new ArrayList<>();
+        withNullChannel.add(DiscordChannelType.GUILD_TEXT);
+        withNullChannel.add(null);
+        assertThrows(NullPointerException.class, () -> CommandOption.builder()
+                .type(CommandOptionType.CHANNEL)
+                .name("chan")
+                .description("Channel")
+                .allowedChannelTypes(withNullChannel)
+                .build());
+    }
 }

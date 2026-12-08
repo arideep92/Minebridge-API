@@ -32,6 +32,11 @@ public final class SubcommandDefinition {
                 builder.handler, "SubcommandDefinition requires a SlashCommandHandler");
     }
 
+    /**
+     * Creates a new {@link Builder} for {@link SubcommandDefinition}.
+     *
+     * @return a new builder instance
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -67,26 +72,56 @@ public final class SubcommandDefinition {
         return List.copyOf(copy);
     }
 
+    /**
+     * Returns the validated subcommand name.
+     *
+     * @return the validated subcommand name; never {@code null}
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the validated subcommand description.
+     *
+     * @return the validated subcommand description; never {@code null}
+     */
     public String getDescription() {
         return description;
     }
 
+    /**
+     * Returns the localized subcommand names.
+     *
+     * @return an immutable map of localized subcommand names
+     */
     public Map<DiscordLocale, String> getNameLocalizations() {
         return nameLocalizations;
     }
 
+    /**
+     * Returns the localized subcommand descriptions.
+     *
+     * @return an immutable map of localized subcommand descriptions
+     */
     public Map<DiscordLocale, String> getDescriptionLocalizations() {
         return descriptionLocalizations;
     }
 
+    /**
+     * Returns the options for this subcommand.
+     *
+     * @return an immutable list of options for this subcommand
+     */
     public List<CommandOption> getOptions() {
         return options;
     }
 
+    /**
+     * Returns the execution handler for this subcommand.
+     *
+     * @return the execution handler for this subcommand; never {@code null}
+     */
     public SlashCommandHandler getHandler() {
         return handler;
     }
@@ -183,37 +218,79 @@ public final class SubcommandDefinition {
         private Builder() {
         }
 
+        /**
+         * Sets the subcommand name.
+         *
+         * @param name subcommand name (1–32 code points, lowercase)
+         * @return this builder
+         */
         public Builder name(String name) {
             this.name = name;
             return this;
         }
 
+        /**
+         * Sets the subcommand description.
+         *
+         * @param description subcommand description (1–100 code points)
+         * @return this builder
+         */
         public Builder description(String description) {
             this.description = description;
             return this;
         }
 
+        /**
+         * Sets localized subcommand names.
+         *
+         * @param nameLocalizations localized subcommand names
+         * @return this builder
+         */
         public Builder nameLocalizations(Map<DiscordLocale, String> nameLocalizations) {
-            this.nameLocalizations = nameLocalizations;
+            this.nameLocalizations = CommandValidation.copyNameLocalizations(nameLocalizations);
             return this;
         }
 
+        /**
+         * Sets localized subcommand descriptions.
+         *
+         * @param descriptionLocalizations localized subcommand descriptions
+         * @return this builder
+         */
         public Builder descriptionLocalizations(Map<DiscordLocale, String> descriptionLocalizations) {
-            this.descriptionLocalizations = descriptionLocalizations;
+            this.descriptionLocalizations =
+                    CommandValidation.copyDescriptionLocalizations(descriptionLocalizations);
             return this;
         }
 
+        /**
+         * Sets the options for this subcommand.
+         *
+         * @param options subcommand options (max 25, required before optional)
+         * @return this builder
+         */
         public Builder options(Collection<CommandOption> options) {
             Objects.requireNonNull(options, "options must not be null");
             this.options = new ArrayList<>(options);
             return this;
         }
 
+        /**
+         * Sets the execution handler for this subcommand.
+         *
+         * @param handler execution handler for this subcommand
+         * @return this builder
+         */
         public Builder handler(SlashCommandHandler handler) {
             this.handler = handler;
             return this;
         }
 
+        /**
+         * Validates all configured properties and builds an immutable {@link SubcommandDefinition}.
+         *
+         * @return the validated immutable {@link SubcommandDefinition}
+         */
         public SubcommandDefinition build() {
             return new SubcommandDefinition(this);
         }

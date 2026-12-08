@@ -17,41 +17,77 @@ public final class DiscordPermissions {
      */
     public static final DiscordPermissions NONE = new DiscordPermissions(BigInteger.ZERO);
 
+    /** Allows creation of instant invites ({@code 1 << 0}). */
     public static final DiscordPermissions CREATE_INSTANT_INVITE = bit(0);
+    /** Allows kicking members ({@code 1 << 1}). */
     public static final DiscordPermissions KICK_MEMBERS = bit(1);
+    /** Allows banning members ({@code 1 << 2}). */
     public static final DiscordPermissions BAN_MEMBERS = bit(2);
+    /** Grants all permissions and bypasses channel overwrites ({@code 1 << 3}). */
     public static final DiscordPermissions ADMINISTRATOR = bit(3);
+    /** Allows management and editing of channels ({@code 1 << 4}). */
     public static final DiscordPermissions MANAGE_CHANNELS = bit(4);
+    /** Allows management and editing of the guild ({@code 1 << 5}). */
     public static final DiscordPermissions MANAGE_GUILD = bit(5);
+    /** Allows adding reactions to messages ({@code 1 << 6}). */
     public static final DiscordPermissions ADD_REACTIONS = bit(6);
+    /** Allows viewing audit logs ({@code 1 << 7}). */
     public static final DiscordPermissions VIEW_AUDIT_LOG = bit(7);
+    /** Allows using priority speaker in voice channels ({@code 1 << 8}). */
     public static final DiscordPermissions PRIORITY_SPEAKER = bit(8);
+    /** Allows video streaming in voice channels ({@code 1 << 9}). */
     public static final DiscordPermissions STREAM = bit(9);
+    /** Allows viewing channels ({@code 1 << 10}). */
     public static final DiscordPermissions VIEW_CHANNEL = bit(10);
+    /** Allows sending messages in text channels and threads ({@code 1 << 11}). */
     public static final DiscordPermissions SEND_MESSAGES = bit(11);
+    /** Allows sending TTS messages ({@code 1 << 12}). */
     public static final DiscordPermissions SEND_TTS_MESSAGES = bit(12);
+    /** Allows deleting and pinning messages of other users ({@code 1 << 13}). */
     public static final DiscordPermissions MANAGE_MESSAGES = bit(13);
+    /** Allows links sent by the user to auto-embed ({@code 1 << 14}). */
     public static final DiscordPermissions EMBED_LINKS = bit(14);
+    /** Allows uploading images and files ({@code 1 << 15}). */
     public static final DiscordPermissions ATTACH_FILES = bit(15);
+    /** Allows reading message history ({@code 1 << 16}). */
     public static final DiscordPermissions READ_MESSAGE_HISTORY = bit(16);
+    /** Allows mentioning {@code @everyone}, {@code @here}, and all roles ({@code 1 << 17}). */
     public static final DiscordPermissions MENTION_EVERYONE = bit(17);
+    /** Allows using custom emojis from other servers ({@code 1 << 18}). */
     public static final DiscordPermissions USE_EXTERNAL_EMOJIS = bit(18);
+    /** Allows joining voice channels ({@code 1 << 20}). */
     public static final DiscordPermissions CONNECT = bit(20);
+    /** Allows speaking in voice channels ({@code 1 << 21}). */
     public static final DiscordPermissions SPEAK = bit(21);
+    /** Allows muting members in voice channels ({@code 1 << 22}). */
     public static final DiscordPermissions MUTE_MEMBERS = bit(22);
+    /** Allows deafening members in voice channels ({@code 1 << 23}). */
     public static final DiscordPermissions DEAFEN_MEMBERS = bit(23);
+    /** Allows moving members between voice channels ({@code 1 << 24}). */
     public static final DiscordPermissions MOVE_MEMBERS = bit(24);
+    /** Allows using voice-activity-detection in voice channels ({@code 1 << 25}). */
     public static final DiscordPermissions USE_VAD = bit(25);
+    /** Allows modifying own nickname ({@code 1 << 26}). */
     public static final DiscordPermissions CHANGE_NICKNAME = bit(26);
+    /** Allows modifying nicknames of other users ({@code 1 << 27}). */
     public static final DiscordPermissions MANAGE_NICKNAMES = bit(27);
+    /** Allows management and editing of roles ({@code 1 << 28}). */
     public static final DiscordPermissions MANAGE_ROLES = bit(28);
+    /** Allows management and editing of webhooks ({@code 1 << 29}). */
     public static final DiscordPermissions MANAGE_WEBHOOKS = bit(29);
+    /** Allows management of guild emojis, stickers, and soundboard sounds ({@code 1 << 30}). */
     public static final DiscordPermissions MANAGE_GUILD_EXPRESSIONS = bit(30);
+    /** Allows using application commands including slash commands ({@code 1 << 31}). */
     public static final DiscordPermissions USE_APPLICATION_COMMANDS = bit(31);
+    /** Allows deleting, editing, and archiving threads ({@code 1 << 34}). */
     public static final DiscordPermissions MANAGE_THREADS = bit(34);
+    /** Allows creating public and announcement threads ({@code 1 << 35}). */
     public static final DiscordPermissions CREATE_PUBLIC_THREADS = bit(35);
+    /** Allows creating private threads ({@code 1 << 36}). */
     public static final DiscordPermissions CREATE_PRIVATE_THREADS = bit(36);
+    /** Allows sending messages in threads ({@code 1 << 38}). */
     public static final DiscordPermissions SEND_MESSAGES_IN_THREADS = bit(38);
+    /** Allows timing out users ({@code 1 << 40}). */
     public static final DiscordPermissions MODERATE_MEMBERS = bit(40);
 
     private final BigInteger bitfield;

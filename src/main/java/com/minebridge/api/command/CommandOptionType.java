@@ -5,14 +5,23 @@ package com.minebridge.api.command;
  */
 public enum CommandOptionType {
 
+    /** Text string option. */
     STRING,
+    /** 53-bit safe integer option. */
     INTEGER,
+    /** Double-precision floating-point number option. */
     NUMBER,
+    /** Boolean true/false option. */
     BOOLEAN,
+    /** Discord user or guild member option. */
     USER,
+    /** Discord channel option (optionally filtered by {@link DiscordChannelType}). */
     CHANNEL,
+    /** Discord role option. */
     ROLE,
+    /** Discord user or role mentionable option. */
     MENTIONABLE,
+    /** Uploaded file attachment option. */
     ATTACHMENT;
 
     /**

@@ -18,18 +18,31 @@ public final class DiscordChannelType {
 
     private static final Map<Integer, DiscordChannelType> KNOWN_BY_ID = new HashMap<>();
 
+    /** Text channel within a guild ({@code 0}). */
     public static final DiscordChannelType GUILD_TEXT = register(0, "GUILD_TEXT");
+    /** Direct message between users ({@code 1}). */
     public static final DiscordChannelType DM = register(1, "DM");
+    /** Voice channel within a guild ({@code 2}). */
     public static final DiscordChannelType GUILD_VOICE = register(2, "GUILD_VOICE");
+    /** Direct message between multiple users ({@code 3}). */
     public static final DiscordChannelType GROUP_DM = register(3, "GROUP_DM");
+    /** Organizational category containing up to 50 channels ({@code 4}). */
     public static final DiscordChannelType GUILD_CATEGORY = register(4, "GUILD_CATEGORY");
+    /** Announcement channel that users can follow ({@code 5}). */
     public static final DiscordChannelType GUILD_ANNOUNCEMENT = register(5, "GUILD_ANNOUNCEMENT");
+    /** Temporary sub-channel within a {@link #GUILD_ANNOUNCEMENT} channel ({@code 10}). */
     public static final DiscordChannelType ANNOUNCEMENT_THREAD = register(10, "ANNOUNCEMENT_THREAD");
+    /** Temporary sub-channel within a {@link #GUILD_TEXT} or {@link #GUILD_FORUM} channel ({@code 11}). */
     public static final DiscordChannelType PUBLIC_THREAD = register(11, "PUBLIC_THREAD");
+    /** Temporary invite-only sub-channel within a {@link #GUILD_TEXT} channel ({@code 12}). */
     public static final DiscordChannelType PRIVATE_THREAD = register(12, "PRIVATE_THREAD");
+    /** Voice channel for hosting events with an audience ({@code 13}). */
     public static final DiscordChannelType GUILD_STAGE_VOICE = register(13, "GUILD_STAGE_VOICE");
+    /** Channel in a hub containing listed servers ({@code 14}). */
     public static final DiscordChannelType GUILD_DIRECTORY = register(14, "GUILD_DIRECTORY");
+    /** Channel that can only contain threads ({@code 15}). */
     public static final DiscordChannelType GUILD_FORUM = register(15, "GUILD_FORUM");
+    /** Channel that can only contain media threads ({@code 16}). */
     public static final DiscordChannelType GUILD_MEDIA = register(16, "GUILD_MEDIA");
 
     private static final Map<Integer, DiscordChannelType> KNOWN_VIEW =
