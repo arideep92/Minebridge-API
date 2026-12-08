@@ -1,6 +1,7 @@
 package com.minebridge.api.extension;
 
 import com.minebridge.api.MineBridgeAPI;
+import com.minebridge.api.command.SlashCommandRegistrar;
 
 import java.nio.file.Path;
 import java.util.logging.Logger;
@@ -41,4 +42,15 @@ public interface MineBridgeExtensionContext {
      * @return the extension {@link Logger}; never {@code null}
      */
     Logger getLogger();
+
+    /**
+     * Returns the extension-scoped {@link SlashCommandRegistrar} for managing Discord slash
+     * commands owned by this extension.
+     *
+     * @return the {@link SlashCommandRegistrar}; never {@code null}
+     * @throws IllegalStateException if this extension did not declare
+     *         {@link MineBridgeCapability#SLASH_COMMANDS} during bootstrap or Core does not
+     *         support slash commands
+     */
+    SlashCommandRegistrar getSlashCommands();
 }

@@ -3,6 +3,7 @@ package com.minebridge.api.extension;
 import com.minebridge.api.ApiVersion;
 import com.minebridge.api.IntegrationMode;
 import com.minebridge.api.MineBridgeAPI;
+import com.minebridge.api.command.SlashCommandRegistrar;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -255,6 +256,11 @@ class MineBridgeBootstrapTest {
         @Override
         public Logger getLogger() {
             return logger;
+        }
+
+        @Override
+        public SlashCommandRegistrar getSlashCommands() {
+            throw new IllegalStateException("SLASH_COMMANDS capability not declared");
         }
     }
 }

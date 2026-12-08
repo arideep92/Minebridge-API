@@ -125,7 +125,7 @@ The `com.minebridge.api.command` package provides immutable, JDA-independent val
 - `DiscordPermissions` & `CommandPermissions` — Immutable `BigInteger`-backed Discord permission bitfield with decimal-string serialization (`toDecimalString()` / `fromDecimalString(String)`).
 - `CommandScope`, `IntegrationType`, `InteractionContext` — Registration scope (`global()` / `guild(id)`) and global command installation/interaction contexts.
 
-### Example Command Definition
+### Example Command Definition & Registration
 
 ```java
 CommandOption targetOption = CommandOption.builder()
@@ -145,8 +145,12 @@ SlashCommandDefinition lookupCommand = SlashCommandDefinition.builder()
                 .defaultMemberPermissions(DiscordPermissions.MANAGE_GUILD)
                 .build())
         .options(List.of(targetOption))
-        .handler(new SlashCommandHandler() {})
+        .handler(ctx -> ctx.getResponder().reply(
+                CommandReply.text("Lookup complete."), ResponseVisibility.EPHEMERAL))
         .build();
+
+// Inside MineBridgeExtension#onExtensionEnable (requires SLASH_COMMANDS capability):
+context.getSlashCommands().registerAll(List.of(lookupCommand));
 ```
 
 ## Binary Compatibility Philosophy
