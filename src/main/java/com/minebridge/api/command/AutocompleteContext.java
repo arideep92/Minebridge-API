@@ -124,6 +124,13 @@ public interface AutocompleteContext {
     Instant getCreatedAt();
 
     /**
+     * Returns the {@link AutocompleteResponder} for returning autocomplete suggestions.
+     *
+     * @return the autocomplete responder; never {@code null}
+     */
+    AutocompleteResponder getResponder();
+
+    /**
      * Returns the currently focused option and its typed partial value.
      *
      * @return the {@link FocusedOptionValue}; never {@code null}

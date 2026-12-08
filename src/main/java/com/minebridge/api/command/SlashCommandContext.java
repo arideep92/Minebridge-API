@@ -126,6 +126,14 @@ public interface SlashCommandContext {
     Instant getCreatedAt();
 
     /**
+     * Returns the {@link InteractionResponder} for acknowledging and replying to this
+     * interaction.
+     *
+     * @return the interaction responder; never {@code null}
+     */
+    InteractionResponder getResponder();
+
+    /**
      * Returns an immutable map of all provided option values keyed by option name.
      *
      * @return an unmodifiable map of option values; never {@code null}

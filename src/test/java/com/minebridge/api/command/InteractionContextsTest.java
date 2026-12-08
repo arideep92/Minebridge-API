@@ -3,9 +3,11 @@ package com.minebridge.api.command;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,18 +64,57 @@ class InteractionContextsTest {
         assertEquals(MentionableTargetType.USER, ctx.getMentionableOption("ment").orElseThrow().targetType());
         assertEquals("data.json", ctx.getAttachmentOption("att").orElseThrow().fileName());
 
-        // Missing / unknown option returns empty
+        // Missing / unknown option returns empty for all nine typed getters
         assertTrue(ctx.getStringOption("missing").isEmpty());
         assertTrue(ctx.getIntegerOption("missing").isEmpty());
         assertTrue(ctx.getNumberOption("missing").isEmpty());
+        assertTrue(ctx.getBooleanOption("missing").isEmpty());
+        assertTrue(ctx.getUserOption("missing").isEmpty());
+        assertTrue(ctx.getChannelOption("missing").isEmpty());
+        assertTrue(ctx.getRoleOption("missing").isEmpty());
+        assertTrue(ctx.getMentionableOption("missing").isEmpty());
+        assertTrue(ctx.getAttachmentOption("missing").isEmpty());
 
-        // Wrong type throws IllegalArgumentException
-        assertThrows(IllegalArgumentException.class, () -> ctx.getIntegerOption("str"));
+        // Wrong type throws IllegalArgumentException for all nine typed getters
         assertThrows(IllegalArgumentException.class, () -> ctx.getStringOption("int"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getIntegerOption("str"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getNumberOption("str"));
         assertThrows(IllegalArgumentException.class, () -> ctx.getBooleanOption("num"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getUserOption("str"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getChannelOption("str"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getRoleOption("str"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getMentionableOption("str"));
+        assertThrows(IllegalArgumentException.class, () -> ctx.getAttachmentOption("str"));
 
         // Null option name throws NullPointerException
         assertThrows(NullPointerException.class, () -> ctx.getStringOption(null));
+    }
+
+    @Test
+    void slashCommandContextSupportsUnavailableChannelMetadata() {
+        DiscordUser user = new DiscordUser(10L, "steve", Optional.empty(), false);
+        SlashCommandContext dmCtx = new StubSlashCommandContext(
+                1002L,
+                "ping",
+                Optional.empty(),
+                Optional.empty(),
+                CommandScope.global(),
+                Optional.of(IntegrationType.USER_INSTALL),
+                Optional.of(InteractionContext.BOT_DM),
+                new InteractionActor(user, Optional.empty()),
+                Optional.empty(),
+                Optional.empty(),
+                "en-US",
+                Optional.of(DiscordLocale.ENGLISH_US),
+                Optional.empty(),
+                Optional.empty(),
+                Instant.now(),
+                Map.of());
+
+        assertTrue(dmCtx.getGuild().isEmpty());
+        assertTrue(dmCtx.getChannel().isEmpty());
+        assertEquals(InteractionContext.BOT_DM, dmCtx.getInteractionContext().orElseThrow());
+        assertEquals(AcknowledgementState.PENDING, dmCtx.getResponder().getAcknowledgementState());
     }
 
     @Test
@@ -128,6 +169,11 @@ class InteractionContextsTest {
             Optional<DiscordLocale> getGuildLocale,
             Instant getCreatedAt,
             Map<String, CommandOptionValue> getOptions) implements SlashCommandContext {
+
+        @Override
+        public InteractionResponder getResponder() {
+            return NoopInteractionResponder.INSTANCE;
+        }
     }
 
     private record StubAutocompleteContext(
@@ -148,5 +194,73 @@ class InteractionContextsTest {
             Instant getCreatedAt,
             FocusedOptionValue getFocusedOption,
             Map<String, CommandOptionValue> getEnteredOptions) implements AutocompleteContext {
+
+        @Override
+        public AutocompleteResponder getResponder() {
+            return NoopAutocompleteResponder.INSTANCE;
+        }
+    }
+
+    private enum NoopInteractionResponder implements InteractionResponder {
+        INSTANCE;
+
+        @Override
+        public AcknowledgementState getAcknowledgementState() {
+            return AcknowledgementState.PENDING;
+        }
+
+        @Override
+        public AckDeadlineState getAckDeadlineState() {
+            return AckDeadlineState.WITHIN_DEADLINE;
+        }
+
+        @Override
+        public TokenState getTokenState() {
+            return TokenState.BEFORE_ACK;
+        }
+
+        @Override
+        public CompletionStage<Void> reply(CommandReply reply, ResponseVisibility visibility) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public CompletionStage<Void> deferReply(ResponseVisibility visibility) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public CompletionStage<Void> editOriginal(CommandReply reply) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public CompletionStage<Void> deleteOriginal() {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public CompletionStage<Void> sendFollowup(CommandReply reply, ResponseVisibility visibility) {
+            return CompletableFuture.completedFuture(null);
+        }
+    }
+
+    private enum NoopAutocompleteResponder implements AutocompleteResponder {
+        INSTANCE;
+
+        @Override
+        public AcknowledgementState getAcknowledgementState() {
+            return AcknowledgementState.PENDING;
+        }
+
+        @Override
+        public AckDeadlineState getAckDeadlineState() {
+            return AckDeadlineState.WITHIN_DEADLINE;
+        }
+
+        @Override
+        public CompletionStage<Void> respond(List<CommandChoice> choices) {
+            return CompletableFuture.completedFuture(null);
+        }
     }
 }

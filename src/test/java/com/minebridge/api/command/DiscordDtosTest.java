@@ -68,6 +68,12 @@ class DiscordDtosTest {
                 () -> new DiscordMember(500L, Optional.empty(), Set.of(0L), Optional.empty(), Optional.empty()));
         assertThrows(IllegalArgumentException.class,
                 () -> new DiscordMember(500L, Optional.empty(), Set.of(-5L), Optional.empty(), Optional.empty()));
+
+        Set<Long> roleIdsWithNull = new HashSet<>();
+        roleIdsWithNull.add(10L);
+        roleIdsWithNull.add(null);
+        assertThrows(NullPointerException.class,
+                () -> new DiscordMember(500L, Optional.empty(), roleIdsWithNull, Optional.empty(), Optional.empty()));
     }
 
     @Test
