@@ -3,6 +3,9 @@ package com.minebridge.api.extension;
 import com.minebridge.api.MineBridgeAPI;
 import com.minebridge.api.command.SlashCommandRegistrar;
 import com.minebridge.api.component.ComponentRegistrar;
+import com.minebridge.api.discord.DiscordDirectMessageService;
+import com.minebridge.api.discord.DiscordGuildEventRegistrar;
+import com.minebridge.api.discord.DiscordRoleService;
 
 import java.nio.file.Path;
 import java.util.logging.Logger;
@@ -68,5 +71,50 @@ public interface MineBridgeExtensionContext {
     default ComponentRegistrar getComponents() {
         throw new UnsupportedOperationException(
                 "Interactive components are not supported by this context");
+    }
+
+    /**
+     * Returns the extension-scoped {@link DiscordRoleService} for granting and removing
+     * Discord guild roles.
+     *
+     * @return the {@link DiscordRoleService}; never {@code null}
+     * @throws UnsupportedOperationException if this context implementation does not support
+     *         role management
+     * @throws IllegalStateException if this extension did not declare
+     *         {@link MineBridgeCapability#ROLE_MANAGEMENT} during bootstrap
+     */
+    default DiscordRoleService getRoleService() {
+        throw new UnsupportedOperationException(
+                "Role management is not supported by this context");
+    }
+
+    /**
+     * Returns the extension-scoped {@link DiscordGuildEventRegistrar} for subscribing to
+     * Discord guild ban and unban events.
+     *
+     * @return the {@link DiscordGuildEventRegistrar}; never {@code null}
+     * @throws UnsupportedOperationException if this context implementation does not support
+     *         guild moderation events
+     * @throws IllegalStateException if this extension did not declare
+     *         {@link MineBridgeCapability#GUILD_MODERATION} during bootstrap
+     */
+    default DiscordGuildEventRegistrar getGuildEvents() {
+        throw new UnsupportedOperationException(
+                "Guild moderation events are not supported by this context");
+    }
+
+    /**
+     * Returns the extension-scoped {@link DiscordDirectMessageService} for sending direct
+     * messages to Discord users.
+     *
+     * @return the {@link DiscordDirectMessageService}; never {@code null}
+     * @throws UnsupportedOperationException if this context implementation does not support
+     *         direct messages
+     * @throws IllegalStateException if this extension did not declare
+     *         {@link MineBridgeCapability#DIRECT_MESSAGES} during bootstrap
+     */
+    default DiscordDirectMessageService getDirectMessages() {
+        throw new UnsupportedOperationException(
+                "Direct messages are not supported by this context");
     }
 }

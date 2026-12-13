@@ -64,7 +64,7 @@ class ResponderAndReplyTest {
         assertEquals(AcknowledgementState.MODAL_SHOWN, AcknowledgementState.valueOf("MODAL_SHOWN"));
         assertEquals(2, AckDeadlineState.values().length);
         assertEquals(4, TokenState.values().length);
-        assertEquals(4, InteractionFailureReason.values().length);
+        assertEquals(7, InteractionFailureReason.values().length);
     }
 
     @Test

@@ -29,8 +29,12 @@ Extensions should declare `minebridge-api` as a `compileOnly` dependency, becaus
 ### Gradle (Groovy DSL)
 
 ```groovy
+repositories {
+    mavenLocal()
+}
+
 dependencies {
-    compileOnly 'com.minebridge:minebridge-api:1.0.0'
+    compileOnly 'com.minebridge:minebridge-api:1.1.0'
 }
 ```
 
@@ -40,7 +44,7 @@ dependencies {
 <dependency>
     <groupId>com.minebridge</groupId>
     <artifactId>minebridge-api</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```

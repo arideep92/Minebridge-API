@@ -76,6 +76,20 @@ public final class MineBridgeCapability {
             "minebridge:webhooks",
             "Support for Discord webhook delivery");
 
+    /**
+     * Support for granting and removing Discord guild roles.
+     */
+    public static final MineBridgeCapability ROLE_MANAGEMENT = of(
+            "minebridge:role_management",
+            "Support for Discord guild role management");
+
+    /**
+     * Access to Discord guild ban and unban moderation events.
+     */
+    public static final MineBridgeCapability GUILD_MODERATION = of(
+            "minebridge:guild_moderation",
+            "Access to Discord guild ban and unban events");
+
     private final String key;
     private final String description;
 
