@@ -1,0 +1,27 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Verify API build, purity checks, and isolated publication
+        run: ./gradlew --no-daemon -Dmaven.repo.local="${{ runner.temp }}/m2" clean check publishToMavenLocal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minebridge-api
+          path: build/libs/minebridge-api-*.jar
+          if-no-files-found: error
