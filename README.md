@@ -34,7 +34,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'com.minebridge:minebridge-api:1.1.0'
+    compileOnly 'com.minebridge:minebridge-api:1.2.0'
 }
 ```
 
@@ -44,7 +44,7 @@ dependencies {
 <dependency>
     <groupId>com.minebridge</groupId>
     <artifactId>minebridge-api</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <scope>provided</scope>
 </dependency>
 ```

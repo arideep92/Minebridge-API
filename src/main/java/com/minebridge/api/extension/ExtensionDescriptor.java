@@ -2,8 +2,12 @@ package com.minebridge.api.extension;
 
 import com.minebridge.api.ApiVersion;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -27,7 +31,9 @@ public final class ExtensionDescriptor {
     private final String name;
     private final String version;
     private final ApiVersion minimumApiVersion;
+    private final ApiVersion maximumApiVersion;
     private final String description;
+    private final List<ExtensionDependency> dependencies;
 
     private ExtensionDescriptor(Builder builder) {
         this.id = validateId(builder.id);
@@ -35,7 +41,16 @@ public final class ExtensionDescriptor {
         this.version = validateRequiredText(builder.version, "version");
         this.minimumApiVersion = Objects.requireNonNull(
                 builder.minimumApiVersion, "minimumApiVersion must not be null");
+        this.maximumApiVersion = builder.maximumApiVersion;
+        if (this.maximumApiVersion != null
+                && this.maximumApiVersion.compareTo(this.minimumApiVersion) < 0) {
+            throw new IllegalArgumentException(
+                    "maximumApiVersion (" + this.maximumApiVersion
+                            + ") must not be less than minimumApiVersion ("
+                            + this.minimumApiVersion + ")");
+        }
         this.description = normalizeOptional(builder.description);
+        this.dependencies = validateDependencies(this.id, builder.dependencies);
     }
 
     /**
@@ -84,12 +99,30 @@ public final class ExtensionDescriptor {
     }
 
     /**
+     * Returns the optional maximum supported {@link ApiVersion} (inclusive).
+     *
+     * @return an {@link Optional} containing the maximum API version, or {@link Optional#empty()}
+     */
+    public Optional<ApiVersion> getMaximumApiVersion() {
+        return Optional.ofNullable(maximumApiVersion);
+    }
+
+    /**
      * Returns the optional description of this extension.
      *
      * @return an {@link Optional} containing the trimmed description, or {@link Optional#empty()}
      */
     public Optional<String> getDescription() {
         return Optional.ofNullable(description);
+    }
+
+    /**
+     * Returns the immutable list of declared extension dependencies.
+     *
+     * @return unmodifiable list of {@link ExtensionDependency} declarations; never {@code null}
+     */
+    public List<ExtensionDependency> getDependencies() {
+        return dependencies;
     }
 
     @Override
@@ -104,12 +137,14 @@ public final class ExtensionDescriptor {
                 && name.equals(that.name)
                 && version.equals(that.version)
                 && minimumApiVersion.equals(that.minimumApiVersion)
-                && Objects.equals(description, that.description);
+                && Objects.equals(maximumApiVersion, that.maximumApiVersion)
+                && Objects.equals(description, that.description)
+                && dependencies.equals(that.dependencies);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, version, minimumApiVersion, description);
+        return Objects.hash(id, name, version, minimumApiVersion, maximumApiVersion, description, dependencies);
     }
 
     @Override
@@ -119,8 +154,30 @@ public final class ExtensionDescriptor {
                 + ", name=" + name
                 + ", version=" + version
                 + ", minimumApiVersion=" + minimumApiVersion
+                + (maximumApiVersion != null ? ", maximumApiVersion=" + maximumApiVersion : "")
                 + (description != null ? ", description=" + description : "")
+                + (!dependencies.isEmpty() ? ", dependencies=" + dependencies : "")
                 + "]";
+    }
+
+    private static List<ExtensionDependency> validateDependencies(
+            String selfId, List<ExtensionDependency> rawDependencies) {
+        if (rawDependencies.isEmpty()) {
+            return List.of();
+        }
+        Set<String> seenIds = new LinkedHashSet<>();
+        for (ExtensionDependency dependency : rawDependencies) {
+            Objects.requireNonNull(dependency, "dependency must not be null");
+            if (dependency.extensionId().equals(selfId)) {
+                throw new IllegalArgumentException(
+                        "Extension '" + selfId + "' cannot declare a dependency on itself");
+            }
+            if (!seenIds.add(dependency.extensionId())) {
+                throw new IllegalArgumentException(
+                        "Duplicate dependency declaration for extension '" + dependency.extensionId() + "'");
+            }
+        }
+        return List.copyOf(rawDependencies);
     }
 
     private static String validateId(String id) {
@@ -159,7 +216,9 @@ public final class ExtensionDescriptor {
         private String name;
         private String version;
         private ApiVersion minimumApiVersion;
+        private ApiVersion maximumApiVersion;
         private String description;
+        private final List<ExtensionDependency> dependencies = new ArrayList<>();
 
         private Builder() {
         }
@@ -209,6 +268,17 @@ public final class ExtensionDescriptor {
         }
 
         /**
+         * Sets an optional maximum supported {@link ApiVersion} (inclusive).
+         *
+         * @param maximumApiVersion the maximum supported MineBridge API version, or {@code null}
+         * @return this builder
+         */
+        public Builder maximumApiVersion(ApiVersion maximumApiVersion) {
+            this.maximumApiVersion = maximumApiVersion;
+            return this;
+        }
+
+        /**
          * Sets an optional description for the extension.
          *
          * @param description the description, or {@code null}
@@ -216,6 +286,78 @@ public final class ExtensionDescriptor {
          */
         public Builder description(String description) {
             this.description = description;
+            return this;
+        }
+
+        /**
+         * Adds a required dependency on another extension with any version.
+         *
+         * @param extensionId the target extension ID
+         * @return this builder
+         */
+        public Builder requiredDependency(String extensionId) {
+            this.dependencies.add(ExtensionDependency.required(extensionId));
+            return this;
+        }
+
+        /**
+         * Adds a required dependency on another extension constrained by a version range.
+         *
+         * @param extensionId the target extension ID
+         * @param versionRange the version range constraint (e.g. {@code ">=1.0.0 <2.0.0"})
+         * @return this builder
+         */
+        public Builder requiredDependency(String extensionId, String versionRange) {
+            this.dependencies.add(ExtensionDependency.required(extensionId, versionRange));
+            return this;
+        }
+
+        /**
+         * Adds an optional dependency on another extension with any version.
+         *
+         * @param extensionId the target extension ID
+         * @return this builder
+         */
+        public Builder optionalDependency(String extensionId) {
+            this.dependencies.add(ExtensionDependency.optional(extensionId));
+            return this;
+        }
+
+        /**
+         * Adds an optional dependency on another extension constrained by a version range.
+         *
+         * @param extensionId the target extension ID
+         * @param versionRange the version range constraint (e.g. {@code ">=1.0.0"})
+         * @return this builder
+         */
+        public Builder optionalDependency(String extensionId, String versionRange) {
+            this.dependencies.add(ExtensionDependency.optional(extensionId, versionRange));
+            return this;
+        }
+
+        /**
+         * Adds a dependency declaration.
+         *
+         * @param dependency the dependency to add; must not be {@code null}
+         * @return this builder
+         */
+        public Builder dependency(ExtensionDependency dependency) {
+            this.dependencies.add(Objects.requireNonNull(dependency, "dependency must not be null"));
+            return this;
+        }
+
+        /**
+         * Replaces all declared dependencies with the supplied list.
+         *
+         * @param dependencies the dependencies list; must not be {@code null}
+         * @return this builder
+         */
+        public Builder dependencies(List<ExtensionDependency> dependencies) {
+            Objects.requireNonNull(dependencies, "dependencies must not be null");
+            this.dependencies.clear();
+            for (ExtensionDependency dep : dependencies) {
+                dependency(dep);
+            }
             return this;
         }
 
