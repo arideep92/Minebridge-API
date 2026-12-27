@@ -1,5 +1,7 @@
 package com.minebridge.api;
 
+import com.minebridge.api.extension.ExtensionLifecycleService;
+
 /**
  * Central public contract for the MineBridge Minecraft-to-Discord ecosystem.
  *
@@ -33,4 +35,17 @@ public interface MineBridgeAPI {
      * @return the active {@link IntegrationMode}; never {@code null}
      */
     IntegrationMode getIntegrationMode();
+
+    /**
+     * Returns the public {@link ExtensionLifecycleService} for inspecting extension
+     * lifecycle states and requesting serialized, Core-managed extension reloads.
+     *
+     * @return the {@link ExtensionLifecycleService}; never {@code null}
+     * @throws UnsupportedOperationException if this runtime does not implement
+     *         {@code MineBridge-API 1.3.0} lifecycle management
+     */
+    default ExtensionLifecycleService getExtensionLifecycleService() {
+        throw new UnsupportedOperationException(
+                "Extension lifecycle service is not supported by this runtime");
+    }
 }
